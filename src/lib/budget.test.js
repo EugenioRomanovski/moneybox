@@ -159,4 +159,13 @@ test('plan reserves unpaid bills due before payday, excluding paid and out-of-ra
   assert.equal(after.reserved, 0);
   assert.equal(after.free, before.free);
   assert.equal(after.tomorrow, before.tomorrow);
+  assert.equal(after.left, before.left);
+  assert.equal(after.limit, before.limit);
+});
+
+test('plan reserve crosses billing periods and keeps overdue in-range bills', () => {
+  const plan = { start: '2026-12-25', end: '2027-01-15', amount: 50000 };
+  const recurring = [{ id: 'a', amount: 4000, day_of_month: 28 }, { id: 'b', amount: 6000, day_of_month: 5 }];
+  const b = spendingPlan({ today: '2027-01-02', plan, recurring });
+  assert.equal(b.reserved, 10000);
 });
