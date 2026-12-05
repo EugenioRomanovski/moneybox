@@ -81,7 +81,7 @@ export default function Payments({ budget, monthMode, savings, incomes, recurrin
       <div className="section-title" style={{ marginTop: 22 }}><span>Бюджет периода</span></div>
       <div className="summary">
         <div className="tile glass"><div className="k">Доходы</div><div className="v pos">{money(budget.income, currency)}</div></div>
-        <div className="tile glass"><div className="k">Обязательные</div><div className="v">{money(fixedSum, currency)}</div></div>
+        <div className="tile glass"><div className="k">Запланировано</div><div className="v">{money(fixedSum, currency)}</div></div>
         {monthMode === 'carry' && Math.abs(budget.carryIn) >= 1 && (
           <div className="tile glass wide">
             <div className="k">С прошлого месяца</div>
@@ -107,7 +107,7 @@ export default function Payments({ budget, monthMode, savings, incomes, recurrin
         </div>
       </div>
       <p className="footnote">
-        (Доходы − обязательные платежи{monthMode === 'carry' ? ' ± остаток прошлого месяца' : ''}) ÷ {budget.days} {plural(budget.days, 'день', 'дня', 'дней')} периода = базовый лимит в день.
+        (Доходы{monthMode === 'carry' ? ' ± остаток прошлого месяца' : ''}) ÷ {budget.days} {plural(budget.days, 'день', 'дня', 'дней')} периода = базовый лимит в день.
         {budget.first !== period.start && ' В первом периоде учитываются дни с начала ведения учёта.'}
         {monthMode === 'carry'
           ? ' Остаток в конце месяца перейдёт в следующий.'
@@ -144,7 +144,7 @@ export default function Payments({ budget, monthMode, savings, incomes, recurrin
         })}
       </div>
       {active.length > 0 && (
-        <p className="footnote">Оплачено {money(paidSum, currency)} из {money(fixedSum, currency)} в этом периоде. Отметки помогают не забыть платёж и не влияют на дневной лимит.</p>
+        <p className="footnote">Оплачено {money(paidSum, currency)} из {money(fixedSum, currency)} в этом периоде. При отметке об оплате платёж добавляется в расходы текущего дня.</p>
       )}
 
       <div className="section-title">
