@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase, q, errorText } from './supabase.js';
 import { useFamilyData } from './useFamilyData.js';
-import { computeMonths, iso } from './lib/budget.js';
+import { computeMonths, iso, spendingPlan } from './lib/budget.js';
 import { today as todayISO } from './lib/format.js';
 import { ToastProvider, useToast } from './components/ui.jsx';
 import { IconToday, IconHistory, IconRepeat, IconFamily, IconPlus } from './components/icons.jsx';
@@ -101,6 +101,22 @@ function Main({ user }) {
     incomes: data.incomes, recurring: data.recurring, expenses: daySums,
   }), [family, today, data, daySums, trackingSince]);
   const budget = months?.budget;
+  const [preferences, setPreferences] = useState(null);
+  const preferenceKey = family ? 'moneybox-plan-' + family.id : null;
+  useEffect(() => {
+    if (!preferenceKey) return;
+    try { setPreferences({ key: preferenceKey, ...JSON.parse(localStorage.getItem(preferenceKey) || '{}') }); }
+    catch { setPreferences({ key: preferenceKey }); }
+  }, [preferenceKey]);
+  const prefs = preferences?.key === preferenceKey ? preferences : null;
+  const savePrefs = (patch) => {
+    const next = { ...prefs, ...patch, key: preferenceKey };
+    localStorage.setItem(preferenceKey, JSON.stringify(next));
+    setPreferences(next);
+  };
+  const visibleSavings = months ? months.closed.filter(b => !prefs?.savingsResetThrough || b.period.end > prefs.savingsResetThrough).reduce((sum,b) => sum + b.leftTotal, 0) : 0;
+  const savings = family?.month_leftover_mode === 'savings' ? visibleSavings : 0;
+  const plan = spendingPlan({ today, plan: prefs?.plan, expenses: daySums });
   const previous = months?.previous;
 
   if (!family) {
@@ -234,16 +250,17 @@ function Main({ user }) {
       {!ready ? <Loader /> : (
         <>
           {tab === 'today' && (
-            <Today budget={budget} monthMode={family.month_leftover_mode || 'carry'} savings={months.savings} expenses={data.expenses} currency={currency} members={members} accounts={data.accounts || []} familyName={family.name}
-              onAdd={() => openExpense()} onEdit={openExpense} onDelete={swipeDeleteExpense} goPayments={() => setTab('payments')} />
+            <Today budget={budget} monthMode={family.month_leftover_mode || 'carry'} savings={savings} expenses={data.expenses} currency={currency} members={members} accounts={data.accounts || []} familyName={family.name}
+              plan={plan} savedPlan={prefs?.plan} today={today} onSavePlan={(p) => savePrefs({ plan: p })} onAdd={() => openExpense()} onEdit={openExpense} onDelete={swipeDeleteExpense} goPayments={() => setTab('payments')} />
           )}
           {tab === 'history' && (
-            <History current={budget} previous={previous} monthMode={family.month_leftover_mode || 'carry'} savings={months.savings} expenses={data.expenses} currency={currency} members={members} accounts={data.accounts || []} onEdit={openExpense} onDelete={swipeDeleteExpense} />
+            <History current={budget} previous={previous} monthMode={family.month_leftover_mode || 'carry'} savings={savings} expenses={data.expenses} currency={currency} members={members} accounts={data.accounts || []} onEdit={openExpense} onDelete={swipeDeleteExpense} />
           )}
           {tab === 'payments' && (
-            <Payments budget={budget} monthMode={family.month_leftover_mode || 'carry'} savings={months.savings} incomes={data.incomes} recurring={data.recurring} paid={data.paid} currency={currency} today={today}
+            <Payments budget={budget} monthMode={family.month_leftover_mode || 'carry'} savings={savings} incomes={data.incomes} recurring={data.recurring} paid={data.paid} currency={currency} today={today}
               onEditRecurring={(item) => setSheet({ type: 'recurring', item })}
               onEditIncome={(item) => setSheet({ type: 'income', item })}
+              onResetSavings={() => { if (confirm('Обнулить копилку? История расходов и счета не изменятся.')) savePrefs({ savingsResetThrough: budget.period.start }); }}
               onTogglePaid={togglePaid}
               received={data.received || []}
               onToggleReceived={toggleReceived}
