@@ -17,11 +17,11 @@ test('due date clamps to month length', () => {
 
 const base = {
   startDay: 1,
-  incomes: [{ amount: 100000, kind: 'monthly' }],
+  incomes: [{ amount: 60000, kind: 'monthly' }],
   recurring: [{ amount: 40000, active: true }, { amount: 999, active: false }],
 };
 
-test('daily base = (income − recurring) / days', () => {
+test('daily base ignores planned recurring payments', () => {
   const b = computeBudget({ ...base, today: '2026-11-01' });
   assert.equal(b.available, 60000);
   assert.equal(b.dailyBase, 2000);
@@ -64,7 +64,7 @@ test('one-off income only counts inside the period', () => {
     ...base, today: '2026-11-05',
     incomes: [...base.incomes, { amount: 3000, kind: 'once', received_on: '2026-11-04' }, { amount: 9999, kind: 'once', received_on: '2026-10-20' }],
   });
-  assert.equal(b.income, 103000);
+  assert.equal(b.income, 63000);
 });
 
 import { computeMonths } from './budget.js';
@@ -72,7 +72,7 @@ import { computeMonths } from './budget.js';
 const chain = {
   startDay: 1,
   trackingSince: '2026-10-01',
-  incomes: [{ amount: 100000, kind: 'monthly', created_at: '2026-10-01T10:00:00Z' }],
+  incomes: [{ amount: 62000, kind: 'monthly', created_at: '2026-10-01T10:00:00Z' }],
   recurring: [{ amount: 38000, active: true, created_at: '2026-10-01T10:00:00Z' }],
   // October: 31 days × 2000 = 62000 budget, spent 50000 → 12000 left
   expenses: [{ amount: 50000, spent_on: '2026-10-10' }],
@@ -112,8 +112,8 @@ test('incomes added later do not rewrite past months', () => {
     ...chain, today: '2026-11-01',
     incomes: [...chain.incomes, { amount: 31000, kind: 'monthly', created_at: '2026-11-01T09:00:00Z' }],
   });
-  assert.equal(m.previous.income, 100000);
-  assert.equal(m.budget.income, 131000);
+  assert.equal(m.previous.income, 62000);
+  assert.equal(m.budget.income, 93000);
 });
 
 import { spendingPlan } from './budget.js';
@@ -131,4 +131,11 @@ test('spending plan uses remaining money and exclusive payday', () => {
   assert.equal(b.left, 1000);
   assert.equal(b.remaining, 17000);
   assert.equal(spendingPlan({ today: plan.end, plan, expenses }), null);
+});
+
+test('paid recurring expense reduces budget only once', () => {
+  const b = computeBudget({ ...base, today: '2026-11-01', expenses: [{ amount: 4000, spent_on: '2026-11-01', category: 'recurring' }] });
+  assert.equal(b.budgeted, 60000);
+  assert.equal(b.leftTotal, 56000);
+  assert.equal(b.today.left, -2000);
 });
