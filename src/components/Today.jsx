@@ -107,7 +107,13 @@ export default function Today({ budget, monthMode, savings, expenses, currency, 
       </p>}
       <section className="card glass">
         <div className="section-title"><span>Период дневного лимита</span><button onClick={openPlan}>{plan ? 'Изменить' : 'Настроить'}</button></div>
-        {plan ? <p>До {plan.end} (не включая). Осталось {money(plan.remaining, currency)} на {plan.daysLeft} дн.</p> : <p className="footnote">{savedPlan ? 'Выбранный период завершён. Используется обычный месячный лимит.' : 'По умолчанию — месячный бюджет.'}</p>}
+        {plan ? <div>
+          <p>До {new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' }).format(new Date(plan.end + 'T12:00:00'))} (не включая) · {plan.daysLeft} {plural(plan.daysLeft, 'день', 'дня', 'дней')}</p>
+          <div className="row plain"><span className="main">Всего осталось</span><strong>{money(plan.remaining, currency)}</strong></div>
+          <div className="row plain"><span className="main">Предстоящие платежи</span><strong>{money(plan.reserved, currency)}</strong></div>
+          <div className="row plain"><span className="main">Свободно на период</span><strong className={plan.free < 0 ? 'neg' : 'pos'}>{money(plan.free, currency)}</strong></div>
+          <div className="row plain"><span className="main">Свободно в день</span><strong>{money(plan.free / plan.daysLeft, currency)}</strong></div>
+        </div> : <p className="footnote">{savedPlan ? 'Выбранный период завершён. Используется обычный месячный лимит.' : 'По умолчанию — месячный бюджет.'}</p>}
         {editing && <form onSubmit={e => { e.preventDefault(); if (!Number.isFinite(Number(amount)) || Number(amount) < 0 || end <= today) return; onSavePlan({ start: today, end, amount: Number(amount) }); setEditing(false); }}>
           <label>Доступно на начало сегодняшнего дня<input className="input" type="number" min="0" step="0.01" required value={amount} onChange={e => setAmount(e.target.value)} /></label>
           <label>Следующая зарплата (дата не включается)<input className="input" type="date" min={addDays(today, 1)} required value={end} onChange={e => setEnd(e.target.value)} /></label>
@@ -115,7 +121,7 @@ export default function Today({ budget, monthMode, savings, expenses, currency, 
           <button type="button" className="btn secondary" onClick={() => setEditing(false)}>Отмена</button>
         </form>}
         {savedPlan && <button className="btn secondary small" onClick={() => { onSavePlan(null); setEditing(false); }}>Вернуться к месячному лимиту</button>}
-        <p className="footnote">Укажите доступные деньги. Обязательные платежи будут учтены после оплаты. Лимит пересчитывается ежедневно по оставшимся средствам. Месячный учёт не меняется.</p>
+        <p className="footnote">Укажите всю доступную сумму, не вычитая обязательные платежи. Неоплаченные платежи до конца периода резервируются автоматически; после оплаты они учитываются как фактические расходы. Месячный учёт не меняется.</p>
       </section>
 
       <div className="section-title">
