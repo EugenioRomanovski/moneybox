@@ -139,3 +139,33 @@ test('paid recurring expense reduces budget only once', () => {
   assert.equal(b.leftTotal, 56000);
   assert.equal(b.today.left, -2000);
 });
+
+test('plan reserves unpaid bills due before payday, excluding paid and out-of-range bills', () => {
+  const plan = { start: '2026-12-05', end: '2026-12-20', amount: 90000 };
+  const recurring = [
+    { id: 'a', amount: 15000, day_of_month: 10, active: true },
+    { id: 'b', amount: 8000, day_of_month: 20, active: true },
+    { id: 'c', amount: 5000, day_of_month: 12, active: true },
+    { id: 'd', amount: 1000, day_of_month: 8, active: false },
+  ];
+  const paid = [{ recurring_id: 'c', period_start: '2026-12-01' }];
+  const before = spendingPlan({ today: '2026-12-05', plan, recurring, paid });
+  assert.equal(before.remaining, 90000);
+  assert.equal(before.reserved, 15000);
+  assert.equal(before.free, 75000);
+  assert.equal(before.limit, 5000);
+  const after = spendingPlan({ today: '2026-12-05', plan, recurring, paid: [...paid, { recurring_id: 'a', period_start: '2026-12-01' }], expenses: [{ spent_on: '2026-12-05', amount: 15000, category: 'recurring' }] });
+  assert.equal(after.remaining, 75000);
+  assert.equal(after.reserved, 0);
+  assert.equal(after.free, before.free);
+  assert.equal(after.tomorrow, before.tomorrow);
+  assert.equal(after.left, before.left);
+  assert.equal(after.limit, before.limit);
+});
+
+test('plan reserve crosses billing periods and keeps overdue in-range bills', () => {
+  const plan = { start: '2026-12-25', end: '2027-01-15', amount: 50000 };
+  const recurring = [{ id: 'a', amount: 4000, day_of_month: 28 }, { id: 'b', amount: 6000, day_of_month: 5 }];
+  const b = spendingPlan({ today: '2027-01-02', plan, recurring });
+  assert.equal(b.reserved, 10000);
+});

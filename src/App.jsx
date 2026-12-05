@@ -116,7 +116,7 @@ function Main({ user }) {
   };
   const visibleSavings = months ? months.closed.filter(b => !prefs?.savingsResetThrough || b.period.end > prefs.savingsResetThrough).reduce((sum,b) => sum + b.leftTotal, 0) : 0;
   const savings = family?.month_leftover_mode === 'savings' ? visibleSavings : 0;
-  const plan = spendingPlan({ today, plan: prefs?.plan, expenses: daySums });
+  const plan = spendingPlan({ today, plan: prefs?.plan, expenses: daySums, recurring: data.recurring, paid: data.paid, startDay: family?.period_start_day || 1 });
   const previous = months?.previous;
 
   if (!family) {

@@ -192,14 +192,36 @@ export function computeMonths({ today, startDay = 1, trackingSince = null, month
  * The amount is the available money at the beginning of the start day.
  * The end date is exclusive (normally the next payday).
  */
-export function spendingPlan({ today, plan, expenses = [] }) {
+// Reserve unpaid monthly obligations whose due date is within the selected plan.
+export function paymentReserve({ today, start = today, end, recurring = [], paid = [], startDay = 1 }) {
+  const marks = new Set(paid.map(p => p.recurring_id + ':' + p.period_start));
+  let total = 0;
+  let period = periodFor(start, startDay);
+  while (period.start < end) {
+    for (const r of recurring) {
+      if (r.active === false || marks.has(r.id + ':' + period.start)) continue;
+      const due = dueDateInPeriod(period, r.day_of_month);
+      // Keep overdue obligations within the selected horizon reserved until paid.
+      if (due >= start && due < end) total += num(r.amount);
+    }
+    period = periodFor(period.end, startDay);
+  }
+  return total;
+}
+
+export function spendingPlan({ today, plan, expenses = [], recurring = [], paid = [], startDay = 1 }) {
   if (!plan || today < plan.start || today >= plan.end) return null;
   const daysLeft = daysBetween(today, plan.end);
   const spentBefore = expenses.filter(e => e.spent_on >= plan.start && e.spent_on < today)
     .reduce((sum, e) => sum + num(e.amount), 0);
   const spent = expenses.filter(e => e.spent_on === today).reduce((sum, e) => sum + num(e.amount), 0);
   const available = num(plan.amount) - spentBefore;
-  const limit = available / daysLeft;
-  return { ...plan, daysLeft, limit, spent, left: limit - spent,
-    remaining: available - spent, tomorrow: daysLeft > 1 ? (available - spent) / (daysLeft - 1) : null };
+  const reserved = paymentReserve({ today, start: plan.start, end: plan.end, recurring, paid, startDay });
+  const remaining = available - spent;
+  const free = remaining - reserved;
+  const paidToday = expenses.filter(e => e.spent_on === today && e.category === 'recurring').reduce((sum, e) => sum + num(e.amount), 0);
+  const dailySpent = spent - paidToday;
+  const limit = (available - reserved - paidToday) / daysLeft;
+  return { ...plan, daysLeft, limit, spent, dailySpent, paidToday, left: limit - dailySpent,
+    remaining, reserved, free, tomorrow: daysLeft > 1 ? free / (daysLeft - 1) : null };
 }
