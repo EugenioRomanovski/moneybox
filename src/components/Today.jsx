@@ -115,7 +115,7 @@ export default function Today({ budget, monthMode, savings, expenses, currency, 
           <button type="button" className="btn secondary" onClick={() => setEditing(false)}>Отмена</button>
         </form>}
         {savedPlan && <button className="btn secondary small" onClick={() => { onSavePlan(null); setEditing(false); }}>Вернуться к месячному лимиту</button>}
-        <p className="footnote">Укажите деньги за вычетом обязательных платежей. Лимит пересчитывается ежедневно по оставшимся средствам. Месячный учёт не меняется.</p>
+        <p className="footnote">Укажите доступные деньги. Обязательные платежи будут учтены после оплаты. Лимит пересчитывается ежедневно по оставшимся средствам. Месячный учёт не меняется.</p>
       </section>
 
       <div className="section-title">
