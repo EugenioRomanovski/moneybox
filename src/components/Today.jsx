@@ -44,7 +44,7 @@ export default function Today({ budget, monthMode, savings, expenses, currency, 
   const [editing, setEditing] = useState(false);
   const [amount, setAmount] = useState('');
   const [end, setEnd] = useState('');
-  const t = plan ? { ...budget.today, limit: plan.limit, left: plan.left, carry: 0 } : budget.today;
+  const t = plan ? { ...budget.today, limit: plan.limit, left: plan.left, spent: plan.dailySpent, carry: 0 } : budget.today;
   const openPlan = () => {
     setAmount(String(plan ? Math.max(0, plan.remaining + plan.spent) : Math.max(0, budget.leftTotal + budget.today.spent)));
     setEnd(plan?.end || addDays(today, 14));
@@ -78,7 +78,7 @@ export default function Today({ budget, monthMode, savings, expenses, currency, 
           <div className="ring-center">
             <div className="cap">{left >= 0 ? 'Можно потратить' : 'Перерасход'}</div>
             <div className={`big${left < 0 ? ' neg' : ''}`} style={{ fontSize: floorMoney(Math.abs(left), currency).length > 9 ? 30 : undefined }}>{floorMoney(Math.abs(left), currency)}</div>
-            <div className="small">потрачено {money(t.spent, currency)}</div>
+            <div className="small">потрачено {money(t.spent, currency)}{plan?.paidToday > 0 && <span> · без обязательных</span>}</div>
           </div>
         </div>
         <div className="stats">
@@ -112,7 +112,7 @@ export default function Today({ budget, monthMode, savings, expenses, currency, 
           <div className="row plain"><span className="main">Всего осталось</span><strong>{money(plan.remaining, currency)}</strong></div>
           <div className="row plain"><span className="main">Предстоящие платежи</span><strong>{money(plan.reserved, currency)}</strong></div>
           <div className="row plain"><span className="main">Свободно на период</span><strong className={plan.free < 0 ? 'neg' : 'pos'}>{money(plan.free, currency)}</strong></div>
-          <div className="row plain"><span className="main">Свободно в день</span><strong>{money(plan.free / plan.daysLeft, currency)}</strong></div>
+          <div className="row plain"><span className="main">Можно потратить сегодня</span><strong>{money(plan.left, currency)}</strong></div>
         </div> : <p className="footnote">{savedPlan ? 'Выбранный период завершён. Используется обычный месячный лимит.' : 'По умолчанию — месячный бюджет.'}</p>}
         {editing && <form onSubmit={e => { e.preventDefault(); if (!Number.isFinite(Number(amount)) || Number(amount) < 0 || end <= today) return; onSavePlan({ start: today, end, amount: Number(amount) }); setEditing(false); }}>
           <label>Доступно на начало сегодняшнего дня<input className="input" type="number" min="0" step="0.01" required value={amount} onChange={e => setAmount(e.target.value)} /></label>
