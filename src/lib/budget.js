@@ -64,7 +64,7 @@ const num = (v) => Number(v) || 0;
  * Compute the daily budget.
  *
  * Money available for the period = monthly incomes + one-off incomes received in the period
- * − active recurring payments. It is split evenly across the days of the period. Whatever is
+ * . Recurring payments are counted only as actual expenses. Whatever is
  * not spent on a day is added to the next day's limit. Overspending is either taken from the
  * next day (`next_day`) or spread across the remaining days of the period (`spread`).
  *
@@ -92,7 +92,7 @@ export function computeBudget({
     .reduce((s, i) => s + num(i.amount), 0);
   const income = monthlyIncome + onceIncome;
   const fixed = recurring.filter((r) => r.active !== false).reduce((s, r) => s + num(r.amount), 0);
-  const available = income - fixed;
+  const available = income;
 
   let first = period.start;
   if (trackingSince && trackingSince > period.start && trackingSince < period.end) first = trackingSince;
