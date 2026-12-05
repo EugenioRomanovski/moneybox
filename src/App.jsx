@@ -176,14 +176,11 @@ function Main({ user }) {
   }, 'Удалено');
 
   const togglePaid = (r, on) => guard(async () => {
-    const period_start = budget.period.start;
-    if (on) await q(supabase.from('mb_recurring_paid').upsert({ recurring_id: r.id, period_start, family_id: family.id }));
-    else await q(supabase.from('mb_recurring_paid').delete().eq('recurring_id', r.id).eq('period_start', period_start));
-    setData((d) => ({
-      ...d,
-      paid: on ? [...d.paid, { recurring_id: r.id, period_start }] : d.paid.filter((p) => !(p.recurring_id === r.id && p.period_start === period_start)),
+    await q(supabase.rpc('mb_set_recurring_paid', {
+      p_recurring_id: r.id, p_period_start: budget.period.start, p_paid: on, p_spent_on: today,
     }));
-  });
+    await reload();
+  }, on ? 'Платёж добавлен в расходы' : 'Отметка об оплате снята');
 
   // monthly income received this period: the mark credits the income's account on the server
   const toggleReceived = (i, on) => guard(async () => {

@@ -10,6 +10,7 @@ export const CATEGORIES = [
   { id: 'gifts', name: 'Подарки', emoji: '🎁', color: '#FF453A' },
   { id: 'beauty', name: 'Красота', emoji: '💅', color: '#FF6482' },
   { id: 'pets', name: 'Питомцы', emoji: '🐾', color: '#A2845E' },
+  { id: 'recurring', name: 'Обязательные платежи', emoji: '🧾', color: '#8E8E93' },
   { id: 'other', name: 'Другое', emoji: '💸', color: '#8E8E93' },
 ];
 
