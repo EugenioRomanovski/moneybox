@@ -163,7 +163,7 @@ export function computeBudget({
  *
  * Returns the current period, the previous one (for history) and the savings total.
  */
-export function computeMonths({ today, startDay = 1, trackingSince = null, monthMode = 'carry', ...rest }) {
+export function computeMonths({ today, startDay = 1, trackingSince = null, monthMode = 'carry', savingsResetThrough = null, ...rest }) {
   const current = periodFor(today, startDay);
   const firstStart = trackingSince && trackingSince < current.start ? periodFor(trackingSince, startDay).start : current.start;
 
@@ -180,10 +180,26 @@ export function computeMonths({ today, startDay = 1, trackingSince = null, month
   for (const q of past) {
     const b = computeBudget({ ...rest, today: addDays(q.end, -1), startDay, trackingSince, carryIn: monthMode === 'carry' ? carry : 0 });
     if (monthMode === 'carry') carry = b.leftTotal;
-    else savings += b.leftTotal;
+    else if (!savingsResetThrough || q.end > savingsResetThrough) savings += b.leftTotal;
     closed.push(b);
   }
 
   const budget = computeBudget({ ...rest, today, startDay, trackingSince, carryIn: monthMode === 'carry' ? carry : 0 });
   return { budget, previous: closed[closed.length - 1] || null, savings, closed };
+}
+
+/** A separate spending plan; monthly income and payment accounting is unchanged.
+ * The amount is the available money at the beginning of the start day.
+ * The end date is exclusive (normally the next payday).
+ */
+export function spendingPlan({ today, plan, expenses = [] }) {
+  if (!plan || today < plan.start || today >= plan.end) return null;
+  const daysLeft = daysBetween(today, plan.end);
+  const spentBefore = expenses.filter(e => e.spent_on >= plan.start && e.spent_on < today)
+    .reduce((sum, e) => sum + num(e.amount), 0);
+  const spent = expenses.filter(e => e.spent_on === today).reduce((sum, e) => sum + num(e.amount), 0);
+  const available = num(plan.amount) - spentBefore;
+  const limit = available / daysLeft;
+  return { ...plan, daysLeft, limit, spent, left: limit - spent,
+    remaining: available - spent, tomorrow: daysLeft > 1 ? (available - spent) / (daysLeft - 1) : null };
 }

@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { addDays } from '../lib/budget.js';
 import { money, floorMoney, timeOf, plural, dayTitle } from '../lib/format.js';
 import { category } from '../lib/categories.js';
 import { Avatar, SwipeRow } from './ui.jsx';
@@ -38,9 +40,17 @@ export function ExpenseRow({ e, currency, members, accounts = [], onEdit, onDele
   return onDelete ? <SwipeRow onDelete={() => onDelete(e)}>{row}</SwipeRow> : row;
 }
 
-export default function Today({ budget, monthMode, savings, expenses, currency, members, accounts, familyName, onAdd, onEdit, onDelete, goPayments }) {
-  const t = budget.today;
-  const noBudget = budget.income <= 0;
+export default function Today({ budget, monthMode, savings, expenses, currency, members, accounts, familyName, onAdd, onEdit, onDelete, goPayments, plan, savedPlan, today, onSavePlan }) {
+  const [editing, setEditing] = useState(false);
+  const [amount, setAmount] = useState('');
+  const [end, setEnd] = useState('');
+  const t = plan ? { ...budget.today, limit: plan.limit, left: plan.left, carry: 0 } : budget.today;
+  const openPlan = () => {
+    setAmount(String(plan ? Math.max(0, plan.remaining + plan.spent) : Math.max(0, budget.leftTotal + budget.today.spent)));
+    setEnd(plan?.end || addDays(today, 14));
+    setEditing(true);
+  };
+  const noBudget = !plan && budget.income <= 0;
   const left = t.left;
   const todays = expenses.filter((e) => e.spent_on === t.date);
   const recent = expenses.filter((e) => e.spent_on < t.date).slice(0, 5);
@@ -79,12 +89,12 @@ export default function Today({ budget, monthMode, savings, expenses, currency, 
           </div>
           <div className="stat">
             <div className="k">Завтра</div>
-            <div className="v">{budget.tomorrow ? floorMoney(budget.tomorrow.limit, currency) : '—'}</div>
+            <div className="v">{plan ? (plan.tomorrow === null ? '—' : floorMoney(plan.tomorrow, currency)) : budget.tomorrow ? floorMoney(budget.tomorrow.limit, currency) : '—'}</div>
           </div>
         </div>
       </section>
 
-      <p className="footnote" style={{ marginTop: -6 }}>
+      {!plan && <p className="footnote" style={{ marginTop: -6 }}>
         База {floorMoney(budget.dailyBase, currency)} в день. Неизрасходованное сегодня перейдёт на завтра.
         До конца периода {budget.daysLeft} {plural(budget.daysLeft, 'день', 'дня', 'дней')}, в запасе {floorMoney(budget.leftTotal, currency)}.
         {monthMode === 'carry' && Math.abs(budget.carryIn) >= 1 && (
@@ -94,7 +104,19 @@ export default function Today({ budget, monthMode, savings, expenses, currency, 
         {monthMode === 'savings' && Math.abs(savings) >= 1 && (
           <> В копилке <span className={savings >= 0 ? 'pos' : 'neg'}>{money(Math.round(savings), currency)}</span>.</>
         )}
-      </p>
+      </p>}
+      <section className="card glass">
+        <div className="section-title"><span>Период дневного лимита</span><button onClick={openPlan}>{plan ? 'Изменить' : 'Настроить'}</button></div>
+        {plan ? <p>До {plan.end} (не включая). Осталось {money(plan.remaining, currency)} на {plan.daysLeft} дн.</p> : <p className="footnote">{savedPlan ? 'Выбранный период завершён. Используется обычный месячный лимит.' : 'По умолчанию — месячный бюджет.'}</p>}
+        {editing && <form onSubmit={e => { e.preventDefault(); if (!Number.isFinite(Number(amount)) || Number(amount) < 0 || end <= today) return; onSavePlan({ start: today, end, amount: Number(amount) }); setEditing(false); }}>
+          <label>Доступно на начало сегодняшнего дня<input className="input" type="number" min="0" step="0.01" required value={amount} onChange={e => setAmount(e.target.value)} /></label>
+          <label>Следующая зарплата (дата не включается)<input className="input" type="date" min={addDays(today, 1)} required value={end} onChange={e => setEnd(e.target.value)} /></label>
+          <button type="submit" className="btn">Сохранить</button>
+          <button type="button" className="btn secondary" onClick={() => setEditing(false)}>Отмена</button>
+        </form>}
+        {savedPlan && <button className="btn secondary small" onClick={() => { onSavePlan(null); setEditing(false); }}>Вернуться к месячному лимиту</button>}
+        <p className="footnote">Укажите деньги за вычетом обязательных платежей. Лимит пересчитывается ежедневно по оставшимся средствам. Месячный учёт не меняется.</p>
+      </section>
 
       <div className="section-title">
         <span>Траты сегодня</span>

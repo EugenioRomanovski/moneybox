@@ -115,3 +115,20 @@ test('incomes added later do not rewrite past months', () => {
   assert.equal(m.previous.income, 100000);
   assert.equal(m.budget.income, 131000);
 });
+
+import { spendingPlan } from './budget.js';
+test('reset ignores closed periods but counts new savings', () => {
+  const m = computeMonths({ ...chain, monthMode: 'savings', today: '2026-12-05', savingsResetThrough: '2026-11-01' });
+  assert.equal(m.savings, 62000);
+  assert.equal(m.closed[0].leftTotal, 12000);
+});
+test('spending plan uses remaining money and exclusive payday', () => {
+  const plan = { start: '2026-12-05', end: '2026-12-15', amount: 20000 };
+  const expenses = [{ spent_on: '2026-12-05', amount: 2000 }, { spent_on: '2026-12-06', amount: 1000 }];
+  const b = spendingPlan({ today: '2026-12-06', plan, expenses });
+  assert.equal(b.daysLeft, 9);
+  assert.equal(b.limit, 2000);
+  assert.equal(b.left, 1000);
+  assert.equal(b.remaining, 17000);
+  assert.equal(spendingPlan({ today: plan.end, plan, expenses }), null);
+});
