@@ -3,7 +3,7 @@ import { dueDateInPeriod, daysBetween } from '../lib/budget.js';
 import { SwipeRow } from './ui.jsx';
 import { ACCOUNT_KINDS, accountTotals } from '../lib/accounts.js';
 
-export default function Payments({ budget, monthMode, savings, incomes, recurring, paid, currency, today, onEditRecurring, onEditIncome, onTogglePaid, received = [], onToggleReceived, onDeleteRecurring, onDeleteIncome, accounts = [], onEditAccount, onDeleteAccount }) {
+export default function Payments({ budget, monthMode, savings, incomes, recurring, paid, currency, today, onEditRecurring, onEditIncome, onTogglePaid, onResetSavings, received = [], onToggleReceived, onDeleteRecurring, onDeleteIncome, accounts = [], onEditAccount, onDeleteAccount }) {
   const period = budget.period;
   const paidSet = new Set(paid.filter((p) => p.period_start === period.start).map((p) => p.recurring_id));
   const active = recurring.filter((r) => r.active);
@@ -92,6 +92,7 @@ export default function Payments({ budget, monthMode, savings, incomes, recurrin
           <div className="tile glass wide">
             <div className="k">🐷 Копилка</div>
             <div className={`v ${savings < 0 ? 'neg' : 'pos'}`}>{money(Math.round(savings), currency)}</div>
+            <button className="btn secondary small" disabled={savings === 0} onClick={onResetSavings}>Сбросить баланс</button>
           </div>
         )}
         <div className="tile glass wide">
